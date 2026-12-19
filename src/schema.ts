@@ -53,6 +53,24 @@ const OPTION_TYPES: readonly FieldType[] = ['select', 'radio', 'checkbox'];
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+export const FIELD_KEYS = [
+  'name',
+  'label',
+  'type',
+  'required',
+  'options',
+  'min',
+  'max',
+  'pattern',
+  'help',
+] as const;
+export const FORM_KEYS = ['title', 'description', 'fields', 'submit'] as const;
+export const SUBMIT_KEYS = ['mode', 'to', 'url'] as const;
+
+function unknownKey(key: string, allowed: readonly string[]): string {
+  return `unknown key "${key}" (allowed: ${allowed.join(', ')})`;
+}
+
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -70,6 +88,10 @@ function checkField(field: unknown, index: number, names: Set<string>, issues: I
   if (!isRecord(field)) {
     add('', 'field must be an object');
     return;
+  }
+
+  for (const key of Object.keys(field)) {
+    if (!(FIELD_KEYS as readonly string[]).includes(key)) add(key, unknownKey(key, FIELD_KEYS));
   }
 
   if (typeof field.name !== 'string' || !NAME_PATTERN.test(field.name)) {
@@ -179,6 +201,9 @@ function checkSubmit(submit: unknown, issues: Issue[]): void {
   const add = (key: string, message: string): void => {
     issues.push({ path: `submit.${key}`, message });
   };
+  for (const key of Object.keys(submit)) {
+    if (!(SUBMIT_KEYS as readonly string[]).includes(key)) add(key, unknownKey(key, SUBMIT_KEYS));
+  }
   if (submit.mode !== 'mailto' && submit.mode !== 'endpoint') {
     add('mode', 'mode must be "mailto" or "endpoint"');
     return;
@@ -212,6 +237,12 @@ export function checkSchema(raw: unknown): Issue[] {
   const issues: Issue[] = [];
   if (!isRecord(raw)) {
     return [{ path: '', message: 'schema must be a JSON object' }];
+  }
+
+  for (const key of Object.keys(raw)) {
+    if (!(FORM_KEYS as readonly string[]).includes(key)) {
+      issues.push({ path: key, message: unknownKey(key, FORM_KEYS) });
+    }
   }
 
   if (!isNonEmptyString(raw.title)) {

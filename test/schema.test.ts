@@ -37,6 +37,21 @@ test('accepts every supported field type', () => {
   assert.deepEqual(checkSchema(form), []);
 });
 
+test('rejects unknown keys instead of silently ignoring typos', () => {
+  const field = withFields([{ name: 'a', label: 'A', type: 'text', requird: true }]);
+  const fieldIssues = checkSchema(field);
+  assert.ok(
+    fieldIssues.some((issue) => issue.path === 'fields[0].requird' && /unknown key/.test(issue.message)),
+    JSON.stringify(fieldIssues),
+  );
+
+  const top = { ...validForm(), titel: 'Oops' };
+  assert.ok(paths(checkSchema(top)).includes('titel'));
+
+  const submit = { ...validForm(), submit: { mode: 'mailto', to: 'a@b.co', urll: 'x' } };
+  assert.ok(paths(checkSchema(submit)).includes('submit.urll'));
+});
+
 test('rejects a non-object schema', () => {
   assert.deepEqual(checkSchema('nope'), [{ path: '', message: 'schema must be a JSON object' }]);
 });
