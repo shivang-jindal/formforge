@@ -1,0 +1,29 @@
+{
+  "name": "formforge",
+  "version": "0.1.0",
+  "description": "Build standalone, accessible HTML forms from JSON - an open-source alternative to Typeform-style form builders.",
+  "keywords": [
+    "forms",
+    "html",
+    "cli",
+    "accessibility",
+    "typeform"
+  ],
+  "license": "MIT",
+  "author": "Shivang Jindal",
+  "type": "module",
+  "bin": {
+    "formforge": "src/cli.ts"
+  },
+  "files": [
+    "src"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test",
+    "check": "node src/cli.ts check examples/contact.json",
+    "build:example": "node src/cli.ts build examples/contact.json --out forms/"
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "title": "Developer survey",
+  "description": "Four quick questions about how you build.",
+  "fields": [
+    {
+      "name": "experience",
+      "label": "Years of experience",
+      "type": "number",
+      "required": true,
+      "min": 0,
+      "max": 60
+    },
+    {
+      "name": "started",
+      "label": "First shipped a project",
+      "type": "date",
+      "min": "2000-01-01",
+      "max": "2026-12-31"
+    },
+    {
+      "name": "site",
+      "label": "Website",
+      "type": "url",
+      "help": "Optional, but it must be a full URL."
+    },
+    {
+      "name": "role",
+      "label": "Main role",
+      "type": "radio",
+      "required": true,
+      "options": ["Frontend", "Backend", "Full-stack", "Other"]
+    },
+    {
+      "name": "tools",
+      "label": "Tools you use",
+      "type": "checkbox",
+      "options": ["VS Code", "Neovim", "JetBrains", "Other"]
+    },
+    {
+      "name": "notes",
+      "label": "Anything else",
+      "type": "textarea",
+      "max": 500
+    }
+  ],
+  "submit": { "mode": "endpoint", "url": "http://localhost:4500/submit" }
+}
