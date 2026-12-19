@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
+import { appendFileSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
 
@@ -27,6 +28,8 @@ export const CONTENT_TYPES: Record<string, string> = {
 export interface StaticServerOptions {
   root: string;
   logger?: (line: string) => void;
+  /** Append every accepted submission to this file as one JSON line. */
+  savePath?: string;
 }
 
 const CORS_HEADERS = {
@@ -78,6 +81,7 @@ async function handleSubmission(
   res: ServerResponse,
   pathname: string,
   logger: (line: string) => void,
+  savePath: string | undefined,
 ): Promise<void> {
   const chunks: Buffer[] = [];
   let size = 0;
@@ -106,6 +110,19 @@ async function handleSubmission(
   logger(`[formforge] submission on ${pathname}:`);
   logger(JSON.stringify(parsed, null, 2));
 
+  if (savePath !== undefined) {
+    try {
+      const record = { receivedAt: new Date().toISOString(), path: pathname, body: parsed };
+      appendFileSync(savePath, `${JSON.stringify(record)}\n`, 'utf8');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      logger(`[formforge] could not save submission to ${savePath}: ${message}`);
+      res.writeHead(500, jsonHeaders());
+      res.end(JSON.stringify({ ok: false, error: `submission could not be saved to ${savePath}` }));
+      return;
+    }
+  }
+
   res.writeHead(200, jsonHeaders());
   res.end(JSON.stringify({ ok: true }));
 }
@@ -119,7 +136,7 @@ export function createStaticServer(options: StaticServerOptions): Server {
       const method = req.method ?? 'GET';
       const pathname = new URL(req.url ?? '/', 'http://localhost').pathname;
       if (method === 'POST') {
-        await handleSubmission(req, res, pathname, logger);
+        await handleSubmission(req, res, pathname, logger, options.savePath);
         return;
       }
       if (method === 'OPTIONS') {

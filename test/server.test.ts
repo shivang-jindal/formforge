@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { request } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { createStaticServer } from '../src/server.ts';
+import { createStaticServer, type StaticServerOptions } from '../src/server.ts';
 
 interface RunningServer {
   base: string;
@@ -14,9 +14,9 @@ interface RunningServer {
   close(): Promise<void>;
 }
 
-async function startServer(root: string): Promise<RunningServer> {
+async function startServer(root: string, options: Partial<StaticServerOptions> = {}): Promise<RunningServer> {
   const logs: string[] = [];
-  const server = createStaticServer({ root, logger: (line) => logs.push(line) });
+  const server = createStaticServer({ root, logger: (line) => logs.push(line), ...options });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const { port } = server.address() as AddressInfo;
   return {
@@ -148,6 +148,31 @@ test('rejects a submission that is not valid JSON', async () => {
     assert.equal(response.status, 400);
     assert.deepEqual(await response.json(), { ok: false, error: 'body must be valid JSON' });
     assert.deepEqual(server.logs, []);
+  } finally {
+    await server.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('appends submissions to a file when savePath is set', async () => {
+  const root = await makeRoot({});
+  const savePath = join(root, 'submissions.jsonl');
+  const server = await startServer(root, { savePath });
+  try {
+    for (const name of ['Ada', 'Grace']) {
+      const response = await fetch(`${server.base}/submit`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ name }),
+      });
+      assert.equal(response.status, 200);
+    }
+    const lines = (await readFile(savePath, 'utf8')).trim().split('\n');
+    assert.equal(lines.length, 2);
+    const first = JSON.parse(lines[0]!) as { receivedAt: string; path: string; body: { name: string } };
+    assert.equal(first.path, '/submit');
+    assert.equal(first.body.name, 'Ada');
+    assert.ok(!Number.isNaN(Date.parse(first.receivedAt)));
   } finally {
     await server.close();
     await rm(root, { recursive: true, force: true });

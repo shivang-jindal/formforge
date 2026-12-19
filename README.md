@@ -44,15 +44,15 @@ Writes `<name>.html` into `--out` (default: the directory of the input file). `-
 formforge check <form.json>
 ```
 
-Validates the schema and prints precise errors with paths such as `fields[2].type`, then exits 1 on findings. Examples: unknown field type, duplicate field names, `select` without options, an invalid regular expression in `pattern`, a `mailto` submit without `to`.
+Validates the schema and prints precise errors with paths such as `fields[2].type`, then exits 1 on findings. Examples: unknown field type, duplicate field names, `select` without options, an invalid regular expression in `pattern`, a `mailto` submit without `to`, and unknown keys (a typo like `requird` is reported instead of silently ignored).
 
 ### serve
 
 ```sh
-formforge serve <dir> [--port <port>]
+formforge serve <dir> [--port <port>] [--save <file>]
 ```
 
-A static file server for the built forms plus a submission endpoint: any POST body that is valid JSON is printed to the terminal and answered with `{"ok": true}`. Point `submit.url` at `http://localhost:4500/submit` to test endpoint mode locally.
+A static file server for the built forms plus a submission endpoint: any POST body that is valid JSON is printed to the terminal and answered with `{"ok": true}`. With `--save <file>` every accepted submission is also appended to that file as one JSON line (`{ receivedAt, path, body }`), so submissions outlive the terminal. Point `submit.url` at `http://localhost:4500/submit` to test endpoint mode locally.
 
 ## Schema reference
 
@@ -108,7 +108,7 @@ Each field:
 
 What it does not do:
 
-- No submission storage, inbox, dashboard, analytics or file uploads.
+- No submission inbox, dashboard, analytics or file uploads (`serve --save` only appends JSON lines).
 - No multi-page forms, conditional logic, payments or signatures.
 - Validation runs in the browser only. If you run a real endpoint, validate again on the server.
 - `mailto` mode depends on the visitor's mail client and its URL length limits.

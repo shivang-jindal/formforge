@@ -11,7 +11,7 @@ const USAGE = `formforge - build standalone HTML forms from JSON
 Usage:
   formforge build <form.json> [--out <dir>] [--theme light|dark]
   formforge check <form.json>
-  formforge serve <dir> [--port <port>]
+  formforge serve <dir> [--port <port>] [--save <file>]
   formforge --help
   formforge --version
 
@@ -24,6 +24,7 @@ Options:
   --out <dir>      Output directory for build (default: next to the input file)
   --theme <name>   Theme of the generated form: light or dark (default: light)
   --port <port>    Port for the local server (default: 4500)
+  --save <file>    Append each accepted submission to <file> as one JSON line
   -h, --help       Show this help
   -v, --version    Show the version
 
@@ -158,7 +159,7 @@ async function main(argv: string[]): Promise<number> {
   }
 
   if (command === 'serve') {
-    const parsed = parseFlags(rest, ['port']);
+    const parsed = parseFlags(rest, ['port', 'save']);
     if (parsed.error) return usageError(parsed.error);
     if (parsed.positionals.length > 1) return usageError('serve takes at most one directory');
     const dir = parsed.positionals[0] ?? '.';
@@ -177,7 +178,7 @@ async function main(argv: string[]): Promise<number> {
       console.error(`formforge: cannot serve ${dir} - directory not found`);
       return 1;
     }
-    const server = createStaticServer({ root: dir });
+    const server = createStaticServer({ root: dir, savePath: parsed.flags.save });
     return await new Promise<number>((resolvePromise) => {
       server.once('error', (error: Error & { code?: string }) => {
         if (error.code === 'EADDRINUSE') {
