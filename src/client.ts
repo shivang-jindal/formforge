@@ -80,11 +80,11 @@ function ffCheck(field, value) {
     if (field.type === 'checkbox') return field.multiple ? 'Please select at least one option.' : 'Please check this box to continue.';
     return 'This field is required.';
   }
-  if (field.type === 'email') {
-    return ffIsEmail(value) ? '' : 'Enter a valid email address.';
+  if (field.type === 'email' && !ffIsEmail(value)) {
+    return 'Enter a valid email address.';
   }
-  if (field.type === 'url') {
-    return ffIsUrl(value) ? '' : 'Enter a valid URL, including https://.';
+  if (field.type === 'url' && !ffIsUrl(value)) {
+    return 'Enter a valid URL, including https://.';
   }
   if (field.type === 'date') {
     if (!ffIsDate(value)) return 'Enter a valid date.';

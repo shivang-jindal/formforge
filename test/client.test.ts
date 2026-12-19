@@ -110,6 +110,16 @@ test('ffCheck enforces length bounds and patterns', () => {
   assert.equal(h.ffCheck(meta({ pattern: '^\\d+$' }), '123'), '');
 });
 
+test('ffCheck enforces a pattern on email and url fields too', () => {
+  const h = helpers();
+  const email = meta({ type: 'email', pattern: '@example\\.com$' });
+  assert.equal(h.ffCheck(email, 'ada@other.org'), 'This value does not match the expected format.');
+  assert.equal(h.ffCheck(email, 'ada@example.com'), '');
+  const url = meta({ type: 'url', pattern: '^https://example\\.com' });
+  assert.equal(h.ffCheck(url, 'https://other.com'), 'This value does not match the expected format.');
+  assert.equal(h.ffCheck(url, 'https://example.com/x'), '');
+});
+
 test('ffCheck requires a single checkbox to be checked', () => {
   const h = helpers();
   assert.equal(h.ffCheck(meta({ type: 'checkbox', required: true }), false), 'Please check this box to continue.');
