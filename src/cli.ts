@@ -2,6 +2,7 @@
 import { readFile, stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { buildFile, loadSchemaFile, SchemaError } from './build.ts';
+import { buildReport, renderTextReport } from './report.ts';
 import { createStaticServer } from './server.ts';
 import { isTheme } from './theme.ts';
 import type { Issue } from './schema.ts';
@@ -12,6 +13,7 @@ Usage:
   formforge build <form.json> [--out <dir>] [--theme light|dark]
   formforge check <form.json>
   formforge serve <dir> [--port <port>] [--save <file>]
+  formforge report <submissions.jsonl> [--json]
   formforge --help
   formforge --version
 
@@ -19,12 +21,14 @@ Commands:
   build   Generate a standalone HTML form (with inline validation) from a JSON schema.
   check   Validate a form schema and report precise errors.
   serve   Serve built forms locally and echo POST submissions to the terminal.
+  report  Summarize a submissions file saved by "serve --save".
 
 Options:
   --out <dir>      Output directory for build (default: next to the input file)
   --theme <name>   Theme of the generated form: light or dark (default: light)
   --port <port>    Port for the local server (default: 4500)
   --save <file>    Append each accepted submission to <file> as one JSON line
+  --json           With report: print the summary as JSON
   -h, --help       Show this help
   -v, --version    Show the version
 
@@ -47,7 +51,7 @@ interface ParsedFlags {
   error?: string;
 }
 
-function parseFlags(args: string[], allowed: readonly string[]): ParsedFlags {
+function parseFlags(args: string[], allowed: readonly string[], booleans: readonly string[] = []): ParsedFlags {
   const positionals: string[] = [];
   const flags: Record<string, string> = {};
   for (let i = 0; i < args.length; i++) {
@@ -55,6 +59,11 @@ function parseFlags(args: string[], allowed: readonly string[]): ParsedFlags {
     if (arg.startsWith('--')) {
       const eq = arg.indexOf('=');
       const name = eq === -1 ? arg.slice(2) : arg.slice(2, eq);
+      if (booleans.includes(name)) {
+        if (eq !== -1) return { positionals, flags, error: `option --${name} does not take a value` };
+        flags[name] = 'true';
+        continue;
+      }
       if (!allowed.includes(name)) return { positionals, flags, error: `unknown option --${name}` };
       let value: string;
       if (eq !== -1) {
@@ -158,8 +167,25 @@ async function main(argv: string[]): Promise<number> {
     }
   }
 
-  if (command === 'serve') {
-    const parsed = parseFlags(rest, ['port', 'save']);
+  if (command === 'report') {
+    const parsed = parseFlags(rest, [], ['json']);
+    if (parsed.error) return usageError(parsed.error);
+    if (parsed.positionals.length !== 1) return usageError('report needs exactly one submissions file');
+    const file = parsed.positionals[0]!;
+    let text: string;
+    try {
+      text = await readFile(file, 'utf8');
+    } catch (error) {
+      console.error(`formforge: cannot read ${file}: ${error instanceof Error ? error.message : String(error)}`);
+      return 1;
+    }
+    const report = buildReport(text);
+    if (parsed.flags.json !== undefined) console.log(JSON.stringify(report, null, 2));
+    else process.stdout.write(renderTextReport(report));
+    return 0;
+  }
+
+  if (command === 'serve') {    const parsed = parseFlags(rest, ['port', 'save']);
     if (parsed.error) return usageError(parsed.error);
     if (parsed.positionals.length > 1) return usageError('serve takes at most one directory');
     const dir = parsed.positionals[0] ?? '.';

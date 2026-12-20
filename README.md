@@ -54,6 +54,25 @@ formforge serve <dir> [--port <port>] [--save <file>]
 
 A static file server for the built forms plus a submission endpoint: any POST body that is valid JSON is printed to the terminal and answered with `{"ok": true}`. With `--save <file>` every accepted submission is also appended to that file as one JSON line (`{ receivedAt, path, body }`), so submissions outlive the terminal. Point `submit.url` at `http://localhost:4500/submit` to test endpoint mode locally.
 
+### report
+
+```sh
+formforge report <submissions.jsonl> [--json]
+```
+
+Summarizes a file written by `serve --save`: submissions per form, the first and last timestamp, and per field how many answers were filled, how many were unique, and the most common values. Multi-select answers count each chosen option; empty strings, `false`, `null` and empty arrays count as unanswered. Unreadable lines are counted and skipped, never fatal. `--json` prints the full structure (every value, not just the top five).
+
+```text
+$ formforge report submissions.jsonl
+submissions: 12 across 1 form (2026-12-19T10:00:00.000Z to 2026-12-19T12:30:00.000Z)
+
+/contact.html  12 submissions
+  email    12 filled  9 unique
+    ada@example.com  (3)
+    grace@example.com  (2)
+  message  10 filled  10 unique
+```
+
 ## Schema reference
 
 ```json
@@ -108,7 +127,7 @@ Each field:
 
 What it does not do:
 
-- No submission inbox, dashboard, analytics or file uploads (`serve --save` only appends JSON lines).
+- No submission inbox, dashboard or file uploads (`serve --save` appends JSON lines and `report` summarizes them).
 - No multi-page forms, conditional logic, payments or signatures.
 - Validation runs in the browser only. If you run a real endpoint, validate again on the server.
 - `mailto` mode depends on the visitor's mail client and its URL length limits.
